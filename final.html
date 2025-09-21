@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>نظام إدارة نقل الطلاب — شركة تل العاصور</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.7/minified/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs@gh-pages/qrcode.min.js"></script>
+
+<style>
+:root{
+  --blue-1:#0b61d6;
+  --blue-2:#2b8df7;
+  --bg-a:#eaf4ff;
+  --card:#fff;
+  --text:#062033;
+  --muted:#3f5f7a;
+  --danger:#d04545;
+  --radius:14px;
+  --nav-h:76px;
+  --big:18px;
+  --med:15px;
+  --small:13px;
+}
+*{box-sizing:border-box;font-family:Inter, Tahoma, Arial; -webkit-font-smoothing:antialiased}
+html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg-a),#dff2ff);color:var(--text);-webkit-text-size-adjust:none}
+
+.header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:linear-gradient(90deg,var(--blue-1),var(--blue-2));box-shadow:0 8px 30px rgba(11,97,214,0.12)}
+.brand-logo{width:56px;height:56px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.brand-logo img{width:100%;height:100%;object-fit:cover}
+.brand-title{font-size:18px;font-weight:900;color:#fff;white-space:nowrap;margin-right:8px}
+.header-right{margin-left:auto;color:#fff;font-weight:700;font-size:var(--med)}
+
+/* App frame */
+.app{max-width:600px;margin:10px auto 110px;padding:10px;min-height:calc(100vh - 150px)}
+.panel{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 12px 36px rgba(2,24,80,0.06)}
+.title{background:linear-gradient(90deg,var(--blue-1),var(--blue-2));color:#fff;padding:12px;border-radius:10px;font-weight:900;font-size:var(--big);text-align:center;margin-bottom:12px}
+.muted{color:var(--muted);font-size:var(--small)}
+
+/* controls */
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:800;font-size:var(--med)}
+.btn.primary{background:linear-gradient(90deg,var(--blue-1),var(--blue-2));color:#fff}
+.btn.ghost{background:#f6fbff;color:var(--text);border:1px solid rgba(11,97,214,0.06)}
+.btn.warn{background:var(--danger);color:#fff}
+.btn.small{padding:8px 10px;font-size:var(--small)}
+
+/* tables */
+.table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.table th,.table td{padding:10px;border-bottom:1px solid rgba(2,24,80,0.04);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.table th{color:var(--muted);font-weight:800}
+
+/* form elements */
+.form-group{margin-bottom:12px}
+.form-group label{display:block;margin-bottom:4px;font-size:var(--small);color:var(--muted)}
+.form-group input, .form-group select{width:100%;padding:10px;border:1px solid rgba(2,24,80,0.1);border-radius:8px;font-size:var(--med)}
+
+/* card preview */
+.card-preview{width:340px;height:210px;border-radius:12px;border:1px solid rgba(2,24,80,0.06);padding:12px;background:linear-gradient(180deg,#fff,#eef7ff)}
+.card-preview-container{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+
+/* bottom nav */
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;height:var(--nav-h);display:flex;align-items:center;justify-content:space-around;background:var(--card);border-top-left-radius:18px;border-top-right-radius:18px;box-shadow:0 -12px 30px rgba(2,24,80,0.10);z-index:999}
+.nav-item{display:flex;flex-direction:column;align-items:center;color:var(--muted);font-weight:800;font-size:14px;cursor:pointer;padding:8px}
+.nav-item.active{color:var(--blue-1)}
+
+/* overlay */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:9999}
+.overlay .box{width:94%;max-width:800px;padding:12px;max-height:90vh;overflow-y:auto}
+
+/* small helpers */
+.small{font-size:13px;padding:6px 8px;border-radius:8px}
+
+@media(max-width:600px){
+  .app{margin:0;padding:8px}
+  .brand-title{font-size:16px}
+  .header-right{font-size:var(--small)}
+  .card-preview{width:100%;height:auto}
+  .nav-item{font-size:12px}
+  .table th,.table td{padding:8px;font-size:13px}
+  .btn{padding:8px 10px;font-size:var(--small)}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand-logo"><img id="companyLogo" src="" alt="logo"></div>
+  <div class="brand-title" id="companyName">شركة تل العاصور</div>
+  <div class="header-right" id="appVersion">الإصدار 1.1</div>
+</div>
+
+<div class="app" id="app">
+  <div id="sec-admin" class="panel-section">
+    <div class="panel">
+      <div class="title">لوحة المشرف</div>
+      <div class="muted">التحكم الكامل: الطلاب — الباقات — البطاقات — الرحلات — التقارير — ملحقات النقل.</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" onclick="navigate('sec-students')"><i class="fa fa-user-graduate"></i> الطلاب</button>
+        <button class="btn primary" onclick="navigate('sec-packages')"><i class="fa fa-box"></i> الباقات</button>
+        <button class="btn ghost" onclick="navigate('sec-cards')"><i class="fa fa-id-card"></i> البطاقات</button>
+        <button class="btn ghost" onclick="navigate('sec-trips')"><i class="fa fa-bus"></i> الرحلات</button>
+        <button class="btn ghost" onclick="navigate('sec-more')"><i class="fa fa-chart-pie"></i> التقارير</button>
+      </div>
+      <div id="adminStats" style="margin-top:12px" class="muted"></div>
+    </div>
+  </div>
+
+  <div id="sec-students" class="panel-section" style="display:none">
+    <div class="panel">
+      <div class="title">بيانات الطلاب</div>
+      <div class="muted">قائمة الطلاب: إضافة، تعديل، حذف، معاينة (مع QR)، طباعة بطاقة.</div>
+
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" onclick="showAddStudentForm()">إضافة طالب</button>
+        <button class="btn ghost" onclick="scanQR()">مسح QR (كاميرا)</button>
+        <button class="btn ghost" onclick="filterByPackage()">عرض حسب الباقة</button>
+      </div>
+      
+      <div id="addStudentTable" style="display:none; margin-top:12px">
+        <div class="title">إضافة طالب جديد</div>
+        <div class="form-group">
+          <label>الاسم</label>
+          <input id="f_name" type="text" placeholder="الاسم"/>
+        </div>
+        <div class="form-group">
+          <label>الهاتف</label>
+          <input id="f_phone" type="tel" placeholder="الهاتف"/>
+        </div>
+        <div class="form-group">
+          <label>الباقة</label>
+          <select id="f_package"></select>
+        </div>
+        <div class="form-group">
+          <label>المسار</label>
+          <input id="f_route" type="text" placeholder="المسار"/>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button class="btn ghost" onclick="hideAddStudentForm()">إلغاء</button>
+          <button class="btn primary" onclick="saveNewStudent()">حفظ</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;overflow:auto">
+        <table class="table" id="studentsTable"><thead><tr><th>المعرف</th><th>الاسم</th><th>الهاتف</th><th>الباقة</th><th>رحلات</th><th>المسار</th><th>إجراءات</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div id="sec-packages" class="panel-section" style="display:none">
+    <div class="panel">
+      <div class="title">الباقات</div>
+      <div class="muted">إدارة الباقات: اسم، سعر، عدد رحلات، لون العرض. إضافة/تعديل/حذف.</div>
+      
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" onclick="showAddPackageForm()">إضافة باقة</button>
+        <button class="btn ghost" onclick="bulkAssign()">تعيين باقة لمجموعة</button>
+      </div>
+      
+      <div id="addPackageTable" style="display:none; margin-top:12px">
+        <div class="title">إضافة باقة جديدة</div>
+        <div class="form-group">
+          <label>اسم الباقة</label>
+          <input id="p_name" type="text" placeholder="اسم الباقة"/>
+        </div>
+        <div class="form-group">
+          <label>السعر</label>
+          <input id="p_price" type="number" placeholder="السعر"/>
+        </div>
+        <div class="form-group">
+          <label>عدد الرحلات</label>
+          <input id="p_rides" type="number" placeholder="عدد الرحلات"/>
+        </div>
+        <div class="form-group">
+          <label>لون العرض</label>
+          <input id="p_color" type="color" value="#2b8df7"/>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button class="btn ghost" onclick="hideAddPackageForm()">إلغاء</button>
+          <button class="btn primary" onclick="saveNewPackage()">حفظ</button>
+        </div>
+      </div>
+      
+      <div style="margin-top:12px;overflow:auto">
+        <table class="table" id="packagesTable"><thead><tr><th>الباقة</th><th>السعر</th><th>رحلات</th><th>اللون</th><th>إجراءات</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div id="sec-trips" class="panel-section" style="display:none">
+    <div class="panel">
+      <div class="title">الرحلات</div>
+      <div class="muted">سجل الرحلات: الخصم اليدوي أو عبر QR، ترحيل شهري.</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" onclick="logTrip()">تسجيل رحلة يدوية</button>
+        <button class="btn ghost" onclick="rollover()">ترحيل الرحلات</button>
+      </div>
+      <div style="margin-top:12px;overflow:auto">
+        <table class="table" id="tripsTable"><thead><tr><th>المعرف</th><th>الطالب</th><th>التاريخ</th><th>الوقت</th><th>المسار</th><th>النوع</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div id="sec-cards" class="panel-section" style="display:none">
+    <div class="panel">
+      <div class="title">البطاقات</div>
+      <div class="muted">معاينة وطباعة بطاقات الطلاب.</div>
+      <div style="margin-top:12px" class="row">
+        <input type="text" id="cardsSearch" placeholder="ابحث عن طالب..." style="flex:1;padding:10px;border-radius:8px;border:1px solid rgba(2,24,80,0.1)">
+      </div>
+      <div id="cardsList" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <div id="sec-more" class="panel-section" style="display:none">
+    <div class="panel">
+      <div class="title">المزيد والتقارير</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" onclick="openReport('trips')"><i class="fa fa-chart-pie"></i> تقرير الرحلات</button>
+        <button class="btn ghost" onclick="openReport('financial')"><i class="fa fa-dollar-sign"></i> التقرير المالي</button>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #eee;margin:20px 0;">
+
+      <div class="muted">إدارة التطبيق.</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" onclick="backup()"><i class="fa fa-download"></i> نسخ احتياطي</button>
+        <button class="btn ghost" onclick="restore()"><i class="fa fa-upload"></i> استعادة</button>
+        <button class="btn warn" onclick="resetAll()"><i class="fa fa-trash"></i> تصفير البيانات</button>
+        <button class="btn primary" onclick="toggleTheme()"><i class="fa fa-moon"></i> الوضع الداكن</button>
+        <button class="btn warn" onclick="exitApp()"><i class="fa fa-power-off"></i> إنهاء البرنامج</button>
+      </div>
+
+      <div style="margin-top:12px">
+        <label class="muted">اسم الشركة</label>
+        <input id="cfg_name" type="text" style="width:100%;padding:10px;border-radius:8px;margin-top:6px"/>
+        <label class="muted" style="margin-top:8px;display:block">رفع الشعار</label>
+        <input id="cfg_logo" type="file" accept="image/*"/>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end"><button class="btn primary" onclick="saveSettings()">حفظ الإعدادات</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-nav" role="navigation">
+  <div class="nav-item active" data-target="sec-admin"><i class="fa fa-user-shield"></i><span>المشرف</span></div>
+  <div class="nav-item" data-target="sec-students"><i class="fa fa-user-graduate"></i><span>الطلاب</span></div>
+  <div class="nav-item" data-target="sec-packages"><i class="fa fa-box"></i><span>الباقات</span></div>
+  <div class="nav-item" data-target="sec-trips"><i class="fa fa-bus"></i><span>الرحلات</span></div>
+  <div class="nav-item" data-target="sec-cards"><i class="fa fa-id-card"></i><span>البطاقات</span></div>
+  <div class="nav-item" data-target="sec-more"><i class="fa fa-ellipsis-h"></i><span>المزيد</span></div>
+</div>
+
+<script>
+// State & storage
+const KEY = 'telal_system_v6';
+let state = {
+  company:{name:'شركة تل العاصور',logo:'',version:'1.1'},
+  students:[],
+  packages:[],
+  trips:[]
+};
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function uid(pref='ID'){ return pref + Date.now().toString().slice(-6) + Math.random().toString(36).slice(2,6).toUpperCase(); }
+
+// load/save
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function load(){ 
+  const r = localStorage.getItem(KEY); 
+  if(r){ 
+    try{ 
+      const loadedState = JSON.parse(r);
+      // Merge with default state to handle new keys in updates
+      state = {...state, ...loadedState};
+    } catch(e){ 
+      initDemo(); 
+      save(); 
+    } 
+  } else { 
+    initDemo(); 
+    save(); 
+  }
+}
+function initDemo(){
+  state.packages = [
+    {name:'باقة عادية',price:100,rides:10,color:'#2b8df7'},
+    {name:'باقة سنوية',price:1500,rides:300,color:'#06b58b'},
+    {name:'باقة مختلطة',price:600,rides:50,color:'#ffb400'}
+  ];
+  state.students = [
+    {id:'S1001',name:'أحمد علي',phone:'0591111111',package:'باقة عادية',trips:5,route:'خط 1'},
+    {id:'S1002',name:'سارة محمود',phone:'0592222222',package:'باقة سنوية',trips:20,route:'خط 2'}
+  ];
+  state.trips = [
+    {id:'T001', studentId:'S1001', studentName:'أحمد علي', date:new Date().toISOString(), route:'خط 1', type:'ذهاب', note:'مسح QR'},
+    {id:'T002', studentId:'S1002', studentName:'سارة محمود', date:new Date().toISOString(), route:'خط 2', type:'إياب', note:'مسح QR'},
+  ];
+  state.company.version = '1.2';
+}
+
+// Navigation
+$$('.nav-item').forEach(n=>n.addEventListener('click', ()=>{
+  $$('.nav-item').forEach(x=>x.classList.remove('active'));
+  n.classList.add('active');
+  const tgt = n.dataset.target;
+  $$('.panel-section').forEach(ps=>ps.style.display='none');
+  document.getElementById(tgt).style.display='block';
+  renderSection(tgt);
+}));
+function navigate(id){ const nav = $$('.nav-item').find(n=>n.dataset.target===id); if(nav) nav.click(); }
+
+// renders
+function renderSection(id){
+  applySettings();
+  if(id==='sec-admin') renderAdmin();
+  if(id==='sec-students') renderStudents();
+  if(id==='sec-packages') renderPackages();
+  if(id==='sec-trips') renderTrips();
+  if(id==='sec-cards') renderCards();
+}
+
+// Admin
+function renderAdmin(){
+  $('#adminStats').innerHTML = `الطلاب: <strong>${state.students.length}</strong> — الباقات: <strong>${state.packages.length}</strong> — سجلات الرحلات: <strong>${state.trips.length}</strong>`;
+}
+
+// Students CRUD and UI
+function renderStudents(){
+  const tbody = document.querySelector('#studentsTable tbody');
+  tbody.innerHTML='';
+  if(!state.students.length){ tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:#666">لا يوجد طلاب</td></tr>'; return; }
+  state.students.forEach(s=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${s.id}</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.phone||'')}</td><td>${escapeHtml(s.package||'')}</td><td>${s.trips||0}</td><td>${escapeHtml(s.route||'')}</td>
+      <td>
+        <button class="btn ghost small" onclick="previewCard('${s.id}')"><i class="fa fa-eye"></i></button>
+        <button class="btn primary small" onclick="editStudent('${s.id}')"><i class="fa fa-edit"></i></button>
+        <button class="btn small warn" onclick="deleteStudent('${s.id}')"><i class="fa fa-trash"></i></button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  renderPackageOptions();
+}
+
+function showAddStudentForm(){
+  $('#addStudentTable').style.display = 'block';
+  $('#f_name').focus();
+}
+function hideAddStudentForm(){ $('#addStudentTable').style.display = 'none'; }
+function renderPackageOptions(){
+  const select = $('#f_package');
+  select.innerHTML = state.packages.map(p=>`<option>${escapeHtml(p.name)}</option>`).join('');
+}
+function saveNewStudent(){ 
+  const name=$('#f_name').value.trim(); 
+  if(!name) return alert('الاسم مطلوب'); 
+  const phone=$('#f_phone').value.trim(); 
+  const pkg=$('#f_package').value; 
+  const route=$('#f_route').value.trim(); 
+  const selectedPackage = state.packages.find(p => p.name === pkg);
+  const rides = selectedPackage ? selectedPackage.rides : 0;
+  const id = uid('S'); 
+  state.students.push({id,name,phone,package:pkg,trips:rides,route}); 
+  save(); 
+  $('#f_name').value = '';
+  $('#f_phone').value = '';
+  $('#f_route').value = '';
+  hideAddStudentForm(); 
+  renderStudents(); 
+  renderAdmin(); 
+}
+
+function editStudent(id){ 
+  const s=state.students.find(x=>x.id===id); 
+  if(!s) return alert('غير موجود'); 
+  openOverlay(`<div class="panel"><div class="title">تعديل طالب</div>
+    <div style="margin-top:10px">
+      <div class="form-group"><label>الاسم</label><input id="e_name" value="${escapeHtml(s.name)}"/></div>
+      <div class="form-group"><label>الهاتف</label><input id="e_phone" value="${escapeHtml(s.phone)}"/></div>
+      <div class="form-group"><label>الباقة</label><select id="e_package">${state.packages.map(p=>`<option ${p.name===s.package?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}</select></div>
+      <div class="form-group"><label>المسار</label><input id="e_route" value="${escapeHtml(s.route||'')}" /></div>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px">
+        <button class="btn ghost" onclick="closeOverlay()">إلغاء</button>
+        <button class="btn primary" onclick="saveEditedStudent('${s.id}')">حفظ</button>
+      </div>
+    </div>
+  </div>`); 
+}
+function saveEditedStudent(id){ 
+  const s=state.students.find(x=>x.id===id); 
+  if(!s) return; 
+  const oldPackage = s.package;
+  s.name=$('#e_name').value.trim(); 
+  s.phone=$('#e_phone').value.trim(); 
+  s.package=$('#e_package').value; 
+  s.route=$('#e_route').value.trim(); 
+  if (oldPackage !== s.package) {
+    const newPackage = state.packages.find(p => p.name === s.package);
+    if (newPackage) {
+      s.trips = newPackage.rides;
+    }
+  }
+  save(); 
+  closeOverlay(); 
+  renderStudents(); 
+  renderAdmin(); 
+}
+function deleteStudent(id){ 
+  if(!confirm('حذف هذا الطالب؟')) return; 
+  state.students = state.students.filter(x=>x.id!==id); 
+  save(); 
+  renderStudents(); 
+  renderAdmin(); 
+}
+
+// Packages CRUD
+function renderPackages(){ 
+  const tbody = document.querySelector('#packagesTable tbody'); 
+  tbody.innerHTML=''; 
+  if(!state.packages.length){ 
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#666">لا توجد باقات</td></tr>'; 
+    return; 
+  } 
+  state.packages.forEach((p,idx)=>{ 
+    const tr=document.createElement('tr'); 
+    tr.innerHTML = `<td>${escapeHtml(p.name)}</td><td>${p.price}</td><td>${p.rides}</td><td><div style="width:28px;height:20px;background:${p.color};border-radius:6px"></div></td>
+      <td>
+        <button class="btn primary small" onclick="editPackage(${idx})"><i class="fa fa-edit"></i></button>
+        <button class="btn warn small" onclick="deletePackage(${idx})"><i class="fa fa-trash"></i></button>
+      </td>`; 
+    tbody.appendChild(tr); 
+  }); 
+}
+
+function showAddPackageForm(){ 
+  $('#addPackageTable').style.display = 'block';
+  $('#p_name').focus();
+}
+function hideAddPackageForm(){ $('#addPackageTable').style.display = 'none'; }
+function saveNewPackage(){ 
+  const name=$('#p_name').value.trim(); 
+  if(!name) return alert('الاسم مطلوب'); 
+  const price=Number($('#p_price').value)||0; 
+  const rides=Number($('#p_rides').value)||0; 
+  const color=$('#p_color').value||'#2b8df7'; 
+  state.packages.push({name,price,rides,color}); 
+  save(); 
+  $('#p_name').value = '';
+  $('#p_price').value = '';
+  $('#p_rides').value = '';
+  hideAddPackageForm();
+  renderPackages(); 
+  renderAdmin(); 
+}
+function editPackage(idx){ 
+  const p=state.packages[idx]; 
+  openOverlay(`<div class="panel"><div class="title">تعديل باقة</div>
+    <div style="margin-top:10px">
+      <div class="form-group"><label>اسم الباقة</label><input id="ep_name" value="${escapeHtml(p.name)}"/></div>
+      <div class="form-group"><label>السعر</label><input id="ep_price" value="${p.price}" type="number"/></div>
+      <div class="form-group"><label>عدد الرحلات</label><input id="ep_rides" value="${p.rides}" type="number"/></div>
+      <div class="form-group"><label>لون العرض</label><input id="ep_color" type="color" value="${p.color}"/></div>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px">
+        <button class="btn ghost" onclick="closeOverlay()">إلغاء</button>
+        <button class="btn primary" onclick="saveEditedPackage(${idx})">حفظ</button>
+      </div>
+    </div>
+  </div>`); 
+}
+function saveEditedPackage(idx){ 
+  const p=state.packages[idx]; 
+  const oldName = p.name;
+  p.name=$('#ep_name').value.trim(); 
+  p.price=Number($('#ep_price').value)||0; 
+  p.rides=Number($('#ep_rides').value)||0; 
+  p.color=$('#ep_color').value||p.color; 
+  if (oldName !== p.name) {
+      state.students.forEach(s => {
+          if (s.package === oldName) s.package = p.name;
+      });
+  }
+  save(); 
+  closeOverlay(); 
+  renderPackages(); 
+  renderStudents(); 
+  renderAdmin(); 
+}
+function deletePackage(idx){ 
+  if(!confirm('حذف الباقة؟ سيتم حذفها من قائمة الطلاب ايضاً')) return; 
+  const rem = state.packages.splice(idx,1)[0]; 
+  state.students.forEach(s=>{ if(s.package===rem.name) s.package = state.packages[0]?.name||'' }); 
+  save(); 
+  renderPackages(); 
+  renderStudents(); 
+  renderAdmin(); 
+}
+
+// Cards preview & print
+function cardHTML(s){ 
+  const pkg = state.packages.find(p=>p.name===s.package);
+  const color = pkg ? pkg.color : '#ccc';
+  return `<div class="card-preview" style="background:linear-gradient(180deg,${color}30, #fff)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:900">${escapeHtml(s.name)}</div>
+      <div style="color:${color}">${escapeHtml(s.id)}</div>
+    </div>
+    <div class="muted">${escapeHtml(s.phone)} • ${escapeHtml(s.route||'')}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+      <div>
+        <div style="font-size:12px;color:#666">الباقة</div>
+        <div style="font-weight:900">${escapeHtml(s.package)}</div>
+        <div style="font-size:12px;color:#666;margin-top:6px">الرحلات: ${s.trips||0}</div>
+      </div>
+      <div id="qr_${escapeHtml(s.id)}" style="padding:4px;background:#fff;border-radius:6px"></div>
+    </div>
+    <div style="margin-top:12px;color:${color};font-weight:900;text-align:center">${state.company.name}</div>
+  </div>`; 
+}
+function renderCards(){
+  const cont = $('#cardsList');
+  cont.innerHTML = '';
+  const searchTerm = $('#cardsSearch').value.toLowerCase();
+  const studentsToRender = state.students.filter(s => s.name.toLowerCase().includes(searchTerm) || s.id.toLowerCase().includes(searchTerm));
+  
+  if (!studentsToRender.length) {
+    cont.innerHTML = '<div style="text-align:center;color:#666">لا توجد بطاقات مطابقة.</div>';
+    return;
+  }
+
+  studentsToRender.forEach(s => {
+    const cardContainer = document.createElement('div');
+    cardContainer.style.marginBottom = '12px';
+    cardContainer.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;border:1px solid rgba(2,24,80,0.04)">
+        <div>
+          <div style="font-weight:900">${escapeHtml(s.name)}</div>
+          <div class="muted">${escapeHtml(s.id)} • ${escapeHtml(s.package)}</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost small" onclick="previewCard('${s.id}')">معاينة</button>
+          <button class="btn primary small" onclick="printCard('${s.id}')">طباعة</button>
+        </div>
+      </div>`;
+    cont.appendChild(cardContainer);
+  });
+}
+$('#cardsSearch').addEventListener('input', renderCards);
+
+function previewCard(id){ 
+  const s = state.students.find(x=>x.id===id); 
+  if(!s) return alert('طالب غير موجود'); 
+  openOverlay(`<div class="panel"><div class="title">معاينة البطاقة — ${escapeHtml(s.name)}</div>
+    <div class="card-preview-container" style="margin-top:12px">
+      ${cardHTML(s)}
+    </div>
+    <div style="margin-top:12px;text-align:center">
+        <button class="btn primary" onclick="printCard('${s.id}')">طباعة</button>
+        <button class="btn ghost" onclick="closeOverlay()">إغلاق</button>
+    </div>
+  </div>`); 
+  setTimeout(()=>{ try{ new QRCode(document.getElementById('qr_'+s.id),{text:s.id,width:100,height:100}); }catch(e){} },100); 
+}
+function printCard(id){
+  const s=state.students.find(x=>x.id===id);
+  if(!s) return;
+  const pkg = state.packages.find(p=>p.name===s.package);
+  const color = pkg ? pkg.color : '#ccc';
+  const w=window.open('','_blank','width=420,height=640');
+  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>طباعة بطاقة</title></head>
+    <body style="font-family:Inter,Arial;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;height:95vh;">
+    <div style="width:340px;height:210px;padding:12px;border-radius:12px;border:1px solid #ccc;background:linear-gradient(180deg,${color}30, #fff)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:900">${escapeHtml(s.name)}</div>
+      <div style="color:${color}">${escapeHtml(s.id)}</div>
+    </div>
+    <div style="color:#666;font-size:13px">${escapeHtml(s.phone)} • ${escapeHtml(s.route||'')}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+      <div>
+        <div style="font-size:12px;color:#666">الباقة</div>
+        <div style="font-weight:900">${escapeHtml(s.package)}</div>
+        <div style="font-size:12px;color:#666;margin-top:6px">الرحلات: ${s.trips||0}</div>
+      </div>
+      <div id="qr_print_${escapeHtml(s.id)}" style="padding:4px;background:#fff;border-radius:6px"></div>
+    </div>
+    <div style="margin-top:12px;color:${color};font-weight:900;text-align:center">${state.company.name}</div>
+    </div>
+    </body></html>`);
+  w.document.close();
+  setTimeout(()=>{
+    try{ 
+      new QRCode(w.document.getElementById('qr_print_'+s.id),{text:s.id,width:100,height:100});
+      setTimeout(()=>{ w.print(); w.close(); }, 600);
+    }catch(e){}
+  },100);
+}
+
+// QR Scanner using html5-qrcode
+let html5Qr = null;
+function scanQR(){
+  openOverlay(`<div class="panel"><div class="title">مسح QR بواسطة الكاميرا</div>
+    <div style="margin-top:12px;position:relative;width:100%;height:300px;overflow:hidden">
+      <div id="qrReader" style="width:100%;height:100%"></div>
+    </div>
+    <div style="margin-top:12px;display:flex;justify-content:flex-end">
+      <button class="btn ghost" onclick="closeScanner()">إغلاق</button>
+    </div>
+  </div>`);
+  setTimeout(()=>{
+    try{
+      if(html5Qr) html5Qr.clear().catch(()=>{});
+      html5Qr = new Html5Qrcode("qrReader");
+      html5Qr.start({facingMode:"environment"},{fps:10,qrbox:250}, 
+        (decoded)=>{ onScanned(decoded); stopScanner(); closeOverlay(); }, 
+        (err)=>{});
+    }catch(e){ alert('فشل تشغيل الكاميرا: '+e); }
+  },200);
+}
+function stopScanner(){ 
+  if(html5Qr){ 
+    html5Qr.stop().then(()=>{ html5Qr.clear(); html5Qr=null; }).catch(()=>{}); 
+  } 
+}
+function closeScanner(){ stopScanner(); closeOverlay(); }
+function onScanned(id){ 
+  const s=state.students.find(x=>x.id===id); 
+  if(!s) {
+    alert('طالب غير موجود');
+    return;
+  }
+  
+  const tripType = new Date().getHours() < 12 ? 'ذهاب' : 'إياب';
+  if(Number(s.trips)>0){ 
+    s.trips = Number(s.trips)-1; 
+    state.trips.push({
+      id:uid('T'),
+      studentId:s.id,
+      studentName:s.name,
+      date:new Date().toISOString(),
+      route:s.route,
+      type:tripType
+    }); 
+    save(); 
+    renderStudents(); 
+    renderTrips();
+    alert(`تم خصم رحلة للطالب: ${s.name}\nالرحلات المتبقية: ${s.trips}`);
+  } else {
+    alert(`لا توجد رحلات متاحة للطالب: ${s.name}`);
+  }
+}
+
+// Trips logging
+function renderTrips(){ 
+  const tbody = document.querySelector('#tripsTable tbody');
+  tbody.innerHTML = '';
+  if(!state.trips.length){ 
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#666">لا سجلات رحلات حتى الآن</td></tr>';
+    return;
+  }
+  
+  const sortedTrips = state.trips.slice().sort((a,b) => new Date(b.date) - new Date(a.date));
+  sortedTrips.forEach(t => {
+    const tr = document.createElement('tr');
+    const d = new Date(t.date);
+    const dateStr = d.toLocaleDateString('ar-SY', {year: 'numeric', month: 'long', day: 'numeric'});
+    const timeStr = d.toLocaleTimeString('ar-SY', {hour: '2-digit', minute: '2-digit', hour12: true});
+    tr.innerHTML = `<td>${escapeHtml(t.studentId)}</td><td>${escapeHtml(t.studentName)}</td><td>${dateStr}</td><td>${timeStr}</td><td>${escapeHtml(t.route || '')}</td><td>${escapeHtml(t.type || '')}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+function logTrip(){ 
+  const sid = prompt('أدخل معرف الطالب:'); 
+  if(!sid) return; 
+  const s = state.students.find(x=>x.id===sid.trim()); 
+  if(!s) {
+    alert('طالب غير موجود');
+    return;
+  }
+  
+  const tripType = new Date().getHours() < 12 ? 'ذهاب' : 'إياب';
+  
+  if(Number(s.trips)>0){
+    s.trips = Number(s.trips)-1;
+    state.trips.push({
+      id:uid('T'),
+      studentId:s.id,
+      studentName:s.name,
+      date:new Date().toISOString(),
+      route:s.route,
+      type:tripType,
+      note:'تسجيل يدوي'
+    });
+    save();
+    renderTrips();
+    renderStudents();
+    renderAdmin();
+    alert(`تم خصم رحلة للطالب: ${s.name}\nالرحلات المتبقية: ${s.trips}`);
+  } else {
+    alert(`لا توجد رحلات متاحة للطالب: ${s.name}`);
+  }
+}
+function rollover(){ 
+  if(!confirm('ترحيل الرحلات المتبقية؟ سيتم تصفير رصيد الرحلات لكل طالب وتجديدها حسب باقته.')) return; 
+  state.students.forEach(s=>{
+    const pkg = state.packages.find(p => p.name === s.package);
+    if(pkg){
+      s.trips = pkg.rides;
+    } else {
+      s.trips = 0;
+    }
+  }); 
+  save(); 
+  renderStudents(); 
+  alert('تم الترحيل'); 
+}
+
+// Reports
+let chartInst = null;
+function openReport(type){
+  let chartData;
+  let tableHTML;
+  let title;
+
+  if(type === 'trips'){
+    title = 'تقرير الرحلات الشهري';
+    const routes = [...new Set(state.trips.map(t => t.route).filter(Boolean))];
+    const tripsPerRoute = routes.map(route => state.trips.filter(t => t.route === route).length);
+    
+    chartData = {
+      labels: routes.length ? routes : ['لا توجد مسارات'],
+      datasets: [{
+        label: 'عدد الرحلات',
+        data: tripsPerRoute.length ? tripsPerRoute : [0],
+        backgroundColor: routes.map((_, i) => `hsl(${i * 60}, 70%, 50%)`)
+      }]
+    };
+    
+    tableHTML = `<table class="table">
+      <thead><tr><th>المسار</th><th>عدد الرحلات</th></tr></thead>
+      <tbody>
+      ${routes.length ? routes.map((r, i) => `<tr><td>${escapeHtml(r)}</td><td>${tripsPerRoute[i]}</td></tr>`).join('') : '<tr><td colspan="2" style="text-align:center">لا توجد بيانات</td></tr>'}
+      </tbody>
+    </table>`;
+
+  } else if (type === 'financial'){
+    title = 'التقرير المالي الشهري';
+    const packagesData = state.packages.map(p => {
+      const count = state.students.filter(s => s.package === p.name).length;
+      return {
+        name: p.name,
+        price: p.price,
+        count: count,
+        total: count * p.price,
+        color: p.color
+      };
+    });
+    const totalSales = packagesData.reduce((sum, p) => sum + p.total, 0);
+
+    chartData = {
+      labels: packagesData.map(p => p.name),
+      datasets: [{
+        label: 'إجمالي المبيعات',
+        data: packagesData.map(p => p.total),
+        backgroundColor: packagesData.map(p => p.color)
+      }]
+    };
+    
+    tableHTML = `<table class="table">
+      <thead><tr><th>الباقة</th><th>عدد البطاقات</th><th>السعر</th><th>الإجمالي</th></tr></thead>
+      <tbody>
+      ${packagesData.map(p => `<tr><td>${escapeHtml(p.name)}</td><td>${p.count}</td><td>${p.price}</td><td>${p.total}</td></tr>`).join('')}
+      <tr><td colspan="3" style="font-weight:bold;text-align:right">المجموع الكلي</td><td style="font-weight:bold">${totalSales}</td></tr>
+      </tbody>
+    </table>`;
+  }
+  
+  openOverlay(`<div class="panel"><div class="title">${title}</div>
+    <div style="margin-top:12px"><canvas id="reportChart" style="width:100%;height:300px"></canvas></div>
+    <div style="margin-top:12px;overflow-x:auto">${tableHTML}</div>
+    <div style="margin-top:12px;display:flex;justify-content:flex-end"><button class="btn ghost" onclick="closeOverlay()">إغلاق</button></div>
+  </div>`);
+  
+  setTimeout(()=>{ 
+    const ctx = document.getElementById('reportChart').getContext('2d'); 
+    if(chartInst) chartInst.destroy(); 
+    chartInst = new Chart(ctx,{
+      type:'bar',
+      data: chartData,
+      options: {responsive: true, maintainAspectRatio: false}
+    });
+  },80);
+}
+
+// backup/restore/reset/settings
+function backup(){ 
+  const b = new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); 
+  const url=URL.createObjectURL(b); 
+  const a=document.createElement('a'); 
+  a.href=url; 
+  a.download='telal_backup.json'; 
+  a.click(); 
+  URL.revokeObjectURL(url); 
+}
+function restore(){ 
+  const inp=document.createElement('input'); 
+  inp.type='file'; 
+  inp.accept='.json'; 
+  inp.onchange=e=>{ 
+    const f=e.target.files[0]; 
+    const r=new FileReader(); 
+    r.onload=()=>{ 
+      try{ 
+        const d=JSON.parse(r.result); 
+        state=d; 
+        save(); 
+        renderAll(); 
+        closeOverlay(); 
+        alert('تم الاستعادة'); 
+      }catch(err){ alert('ملف غير صالح') } 
+    }; 
+    r.readAsText(f); 
+  }; 
+  inp.click(); 
+}
+function resetAll(){ 
+  if(!confirm('تصفير البيانات؟ سيتم حذف جميع بيانات الطلاب والباقات والرحلات.')) return; 
+  localStorage.removeItem(KEY); 
+  initDemo(); 
+  save(); 
+  renderAll(); 
+  alert('تم تصفير البيانات'); 
+}
+function saveSettings(){ 
+  const name = $('#cfg_name').value.trim(); 
+  if(name) state.company.name = name; 
+  const f = $('#cfg_logo').files[0]; 
+  if(f){ 
+    const r=new FileReader(); 
+    r.onload=()=>{ 
+      state.company.logo = r.result; 
+      save(); 
+      applySettings(); 
+      alert('تم الحفظ'); 
+    }; 
+    r.readAsDataURL(f); 
+  } else { 
+    save(); 
+    applySettings(); 
+    alert('تم الحفظ'); 
+  } 
+}
+function applySettings(){ 
+  $('#companyName').textContent = state.company.name; 
+  if(state.company.logo) $('#companyLogo').src = state.company.logo; 
+  $('#appVersion').textContent = 'الإصدار '+state.company.version; 
+  if(state.company.name) $('#cfg_name').value = state.company.name;
+}
+function exitApp(){
+    if(confirm('هل أنت متأكد من إنهاء البرنامج؟ سيتم إغلاق هذه الصفحة.')){
+        window.close();
+    }
+}
+
+// overlay helpers
+let overlay=null;
+function openOverlay(html){ 
+  closeOverlay(); 
+  overlay=document.createElement('div'); 
+  overlay.className='overlay'; 
+  const box=document.createElement('div'); 
+  box.className='box'; 
+  box.innerHTML=html; 
+  overlay.appendChild(box); 
+  document.body.appendChild(overlay); 
+}
+function closeOverlay(){ 
+  if(overlay){ 
+    try{ 
+      if(html5Qr) stopScanner(); 
+      document.body.removeChild(overlay); 
+    }catch(e){} 
+    overlay=null; 
+  } 
+}
+
+// utilities
+function escapeHtml(t){ if(t==null) return ''; return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])); }
+function filterByPackage(){ 
+  const pkg = prompt('ادخل اسم الباقة لعرض طلابها'); 
+  if(!pkg) return; 
+  const filtered = state.students.filter(s=>s.package===pkg); 
+  if(!filtered.length) return alert('لا يوجد طلاب في هذه الباقة.'); 
+  openOverlay(`<div class="panel"><div class="title">الطلاب في: ${escapeHtml(pkg)}</div>
+    <div style="margin-top:12px">${filtered.map(s=>`<div style="padding:8px;border-radius:8px;border:1px solid rgba(2,24,80,0.04);margin-bottom:8px">
+      <div style="font-weight:900">${escapeHtml(s.name)}</div>
+      <div class="muted">${escapeHtml(s.id)} • الرحلات: ${s.trips || 0}</div>
+      </div>`).join('')}
+    </div>
+    <div style="margin-top:12px;display:flex;justify-content:flex-end">
+      <button class="btn ghost" onclick="closeOverlay()">إغلاق</button>
+    </div>
+  </div>`); 
+}
+function toggleTheme(){
+    document.body.classList.toggle('dark-theme');
+    alert('وظيفة الوضع الداكن قيد التطوير!');
+}
+
+function renderAll(){
+    applySettings();
+    renderAdmin();
+    renderStudents();
+    renderPackages();
+    renderTrips();
+    renderCards();
+}
+
+// initial rendering
+load();
+renderAll();
+// show default panel
+document.querySelectorAll('.panel-section').forEach(ps=>ps.style.display='none');
+document.getElementById('sec-admin').style.display='block';
+
+</script>
+</body>
+</html>
